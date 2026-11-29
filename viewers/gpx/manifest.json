@@ -1,0 +1,19 @@
+{
+  "id": "gpx",
+  "name": "GPX tracks",
+  "version": "1.0.0",
+  "author": "Esteban Arosemena",
+  "license": "MIT",
+  "description": "A route from your watch or phone: its shape, distance, climb, time and elevation profile.",
+  "extensions": ["gpx"],
+  "issue": 2,
+  "i18n": {
+    "es": { "name": "Rutas GPX", "description": "Una ruta de tu reloj o tu móvil: su forma, distancia, desnivel, tiempo y perfil de altura." },
+    "pt": { "name": "Trilhas GPX", "description": "Uma trilha do seu relógio ou celular: o traçado, a distância, a subida, o tempo e o perfil de altitude." },
+    "it": { "name": "Tracce GPX", "description": "Un percorso dal tuo orologio o telefono: forma, distanza, dislivello, tempo e profilo altimetrico." },
+    "fr": { "name": "Traces GPX", "description": "Un parcours de votre montre ou de votre téléphone : son tracé, la distance, le dénivelé, le temps et le profil d'altitude." },
+    "zh": { "name": "GPX 轨迹", "description": "来自手表或手机的路线：形状、距离、爬升、时间和海拔剖面。" },
+    "ja": { "name": "GPX トラック", "description": "時計やスマートフォンで記録したルートの形、距離、獲得標高、時間、標高プロファイルを表示します。" },
+    "ru": { "name": "Треки GPX", "description": "Маршрут с часов или телефона: форма, расстояние, набор высоты, время и профиль высот." }
+  }
+}

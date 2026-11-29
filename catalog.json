@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "viewers": [
+    {
+      "id": "gpx",
+      "name": "GPX tracks",
+      "version": "1.0.0",
+      "author": "Esteban Arosemena",
+      "license": "MIT",
+      "description": "A route from your watch or phone: its shape, distance, climb, time and elevation profile.",
+      "extensions": [
+        "gpx"
+      ],
+      "issue": 2,
+      "i18n": {
+        "es": {
+          "name": "Rutas GPX",
+          "description": "Una ruta de tu reloj o tu móvil: su forma, distancia, desnivel, tiempo y perfil de altura."
+        },
+        "pt": {
+          "name": "Trilhas GPX",
+          "description": "Uma trilha do seu relógio ou celular: o traçado, a distância, a subida, o tempo e o perfil de altitude."
+        },
+        "it": {
+          "name": "Tracce GPX",
+          "description": "Un percorso dal tuo orologio o telefono: forma, distanza, dislivello, tempo e profilo altimetrico."
+        },
+        "fr": {
+          "name": "Traces GPX",
+          "description": "Un parcours de votre montre ou de votre téléphone : son tracé, la distance, le dénivelé, le temps et le profil d'altitude."
+        },
+        "zh": {
+          "name": "GPX 轨迹",
+          "description": "来自手表或手机的路线：形状、距离、爬升、时间和海拔剖面。"
+        },
+        "ja": {
+          "name": "GPX トラック",
+          "description": "時計やスマートフォンで記録したルートの形、距離、獲得標高、時間、標高プロファイルを表示します。"
+        },
+        "ru": {
+          "name": "Треки GPX",
+          "description": "Маршрут с часов или телефона: форма, расстояние, набор высоты, время и профиль высот."
+        }
+      },
+      "path": "viewers/gpx",
+      "files": {
+        "viewer.html": "ebd38cb5e6f2fe513b7e9c72ed48a82a5e195b15cc9eaf904119cda20ae9fd1a",
+        "manifest.json": "43e9c936afcbbc17d4ac561ca1d0e8c321467c4b4aa9ded868a428f51e5d2edb"
+      }
+    },
+    {
+      "id": "hex",
+      "name": "Hex",
+      "version": "1.0.0",
+      "author": "Esteban Arosemena",
+      "license": "MIT",
+      "description": "Any file as hexadecimal bytes and text, with a search for byte sequences.",
+      "extensions": [
+        "*",
+        "bin",
+        "dat",
+        "dll",
+        "exe",
+        "so",
+        "img",
+        "iso"
+      ],
+      "issue": 1,
+      "i18n": {
+        "es": {
+          "name": "Hex",
+          "description": "Cualquier archivo en bytes hexadecimales y texto, con búsqueda de secuencias de bytes."
+        },
+        "pt": {
+          "name": "Hex",
+          "description": "Qualquer arquivo em bytes hexadecimais e texto, com busca de sequências de bytes."
+        },
+        "it": {
+          "name": "Hex",
+          "description": "Qualsiasi file in byte esadecimali e testo, con ricerca di sequenze di byte."
+        },
+        "fr": {
+          "name": "Hex",
+          "description": "N'importe quel fichier en octets hexadécimaux et en texte, avec une recherche de séquences d'octets."
+        },
+        "zh": {
+          "name": "Hex",
+          "description": "以十六进制字节和文本查看任意文件，可搜索字节序列。"
+        },
+        "ja": {
+          "name": "Hex",
+          "description": "どんなファイルも 16 進のバイトとテキストで表示し、バイト列を検索できます。"
+        },
+        "ru": {
+          "name": "Hex",
+          "description": "Любой файл в виде шестнадцатеричных байтов и текста, с поиском последовательностей байтов."
+        }
+      },
+      "path": "viewers/hex",
+      "files": {
+        "viewer.html": "ff6db44c0c1b6d37d91a28e93eabd463b60128f406c042018282da57af82aa84",
+        "manifest.json": "d85f58ca5ccc2a137fd0699ee774622bf13dc2cc3425545fa9eab605fc1b8a85"
+      }
+    }
+  ]
+}

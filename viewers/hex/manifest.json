@@ -1,0 +1,19 @@
+{
+  "id": "hex",
+  "name": "Hex",
+  "version": "1.0.0",
+  "author": "Esteban Arosemena",
+  "license": "MIT",
+  "description": "Any file as hexadecimal bytes and text, with a search for byte sequences.",
+  "extensions": ["*", "bin", "dat", "dll", "exe", "so", "img", "iso"],
+  "issue": 1,
+  "i18n": {
+    "es": { "name": "Hex", "description": "Cualquier archivo en bytes hexadecimales y texto, con búsqueda de secuencias de bytes." },
+    "pt": { "name": "Hex", "description": "Qualquer arquivo em bytes hexadecimais e texto, com busca de sequências de bytes." },
+    "it": { "name": "Hex", "description": "Qualsiasi file in byte esadecimali e testo, con ricerca di sequenze di byte." },
+    "fr": { "name": "Hex", "description": "N'importe quel fichier en octets hexadécimaux et en texte, avec une recherche de séquences d'octets." },
+    "zh": { "name": "Hex", "description": "以十六进制字节和文本查看任意文件，可搜索字节序列。" },
+    "ja": { "name": "Hex", "description": "どんなファイルも 16 進のバイトとテキストで表示し、バイト列を検索できます。" },
+    "ru": { "name": "Hex", "description": "Любой файл в виде шестнадцатеричных байтов и текста, с поиском последовательностей байтов." }
+  }
+}

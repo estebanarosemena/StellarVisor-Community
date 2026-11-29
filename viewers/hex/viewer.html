@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hex</title>
+<style>
+  :root { --bg: #fff; --ink: #141a2a; --mute: #5a6072; --line: rgba(38,48,78,.13); --acc: #0e71a7; --hl: #fff3c4; }
+  :root.dark { --bg: #121a2c; --ink: #e9eef7; --mute: #97a3ba; --line: rgba(170,200,245,.12); --acc: #9ed6ff; --hl: #3a3a1a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; display: flex; align-items: center; gap: 16px; padding: 14px 22px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  header b { font-size: 15px; }
+  header span { color: var(--mute); font-size: 13px; }
+  header input { margin-left: auto; width: 220px; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; }
+  pre { margin: 0; padding: 14px 22px 24px; font: 13px/1.65 "Cascadia Mono", Consolas, monospace; white-space: pre; }
+  .o { color: var(--mute); } .a { color: var(--acc); } mark { background: var(--hl); color: inherit; border-radius: 2px; }
+  button { margin: 0 22px 24px; height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+  .empty { padding: 40px 22px; color: var(--mute); }
+</style>
+</head>
+<body>
+<header><b id="name">Hex</b><span id="size"></span><input id="q" placeholder="Find hex bytes (e.g. 50 4b 03 04)" spellcheck="false"></header>
+<pre id="out"></pre>
+<button id="more" hidden></button>
+<script>
+'use strict';
+/* StellarVisor community viewer: Hex. Shows any file as offset, hexadecimal bytes and text, 64 KB at a time.
+   The protocol: tell the app you are ready; it sends { type: 'open', name, bytes (ArrayBuffer), lang, paper, mode }. */
+const L = {
+  en: { more: 'Show the next {n} KB', find: 'Find hex bytes (e.g. 50 4b 03 04)', bytes: '{n} bytes', empty: 'This file is empty.', found: '{n} found' },
+  es: { more: 'Mostrar los {n} KB siguientes', find: 'Buscar bytes en hex (p. ej. 50 4b 03 04)', bytes: '{n} bytes', empty: 'Este archivo está vacío.', found: '{n} encontrados' },
+  pt: { more: 'Mostrar os próximos {n} KB', find: 'Buscar bytes em hex (ex. 50 4b 03 04)', bytes: '{n} bytes', empty: 'Este arquivo está vazio.', found: '{n} encontrados' },
+  it: { more: 'Mostra i {n} KB successivi', find: 'Cerca byte in hex (es. 50 4b 03 04)', bytes: '{n} byte', empty: 'Questo file è vuoto.', found: '{n} trovati' },
+  fr: { more: 'Afficher les {n} Ko suivants', find: 'Chercher des octets en hex (ex. 50 4b 03 04)', bytes: '{n} octets', empty: 'Ce fichier est vide.', found: '{n} trouvés' },
+  zh: { more: '显示后面 {n} KB', find: '查找十六进制字节（如 50 4b 03 04）', bytes: '{n} 字节', empty: '此文件为空。', found: '找到 {n} 处' },
+  ja: { more: '次の {n} KB を表示', find: '16 進バイトを検索 (例: 50 4b 03 04)', bytes: '{n} バイト', empty: 'このファイルは空です。', found: '{n} 件見つかりました' },
+  ru: { more: 'Показать следующие {n} КБ', find: 'Найти байты в hex (напр. 50 4b 03 04)', bytes: 'Байт: {n}', empty: 'Этот файл пуст.', found: 'Найдено: {n}' },
+};
+let T = L.en, data = new Uint8Array(0), shown = 0, hits = new Set();
+const STEP = 65536;
+const tr = (k, v) => T[k].replace('{n}', v);
+const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+function rows(from, to) {
+  let s = '';
+  for (let o = from; o < to; o += 16) {
+    let h = '', a = '';
+    for (let i = 0; i < 16; i++) {
+      const p = o + i;
+      if (p < data.length) {
+        const b = data[p], hx = b.toString(16).padStart(2, '0');
+        h += (hits.has(p) ? `<mark>${hx}</mark>` : hx) + (i === 7 ? '  ' : ' ');
+        a += b >= 32 && b < 127 ? esc(String.fromCharCode(b)) : '.';
+      } else { h += '   ' + (i === 7 ? ' ' : ''); }
+    }
+    s += `<span class="o">${o.toString(16).padStart(8, '0')}</span>  ${h} <span class="a">${a}</span>\n`;
+  }
+  return s;
+}
+function paint() {
+  const out = document.getElementById('out'), more = document.getElementById('more');
+  if (!data.length) { out.innerHTML = `<div class="empty">${T.empty}</div>`; more.hidden = true; return; }
+  out.innerHTML = rows(0, shown);
+  more.hidden = shown >= data.length;
+  more.textContent = tr('more', Math.min(64, Math.ceil((data.length - shown) / 1024)));
+}
+document.getElementById('more').onclick = () => { const from = shown; shown = Math.min(data.length, shown + STEP); document.getElementById('out').insertAdjacentHTML('beforeend', rows(from, shown)); document.getElementById('more').hidden = shown >= data.length; };
+document.getElementById('q').addEventListener('input', e => {
+  const want = e.target.value.toLowerCase().split(/[^0-9a-f]+/).filter(Boolean).map(x => parseInt(x, 16)).filter(x => x >= 0 && x < 256);
+  hits = new Set();
+  if (want.length) for (let i = 0; i + want.length <= data.length && hits.size < 4000; i++) { let ok = true; for (let j = 0; j < want.length; j++) if (data[i + j] !== want[j]) { ok = false; break; } if (ok) for (let j = 0; j < want.length; j++) hits.add(i + j); }
+  const first = Math.min(...[...hits].concat(Infinity));
+  if (first !== Infinity && first >= shown) shown = Math.min(data.length, Math.ceil((first + 1) / STEP) * STEP);
+  paint();
+});
+addEventListener('message', e => {
+  const m = e.data; if (e.source !== parent || !m || m.type !== 'open') return;
+  T = L[m.lang] || L.en;
+  document.documentElement.lang = m.lang || 'en';
+  document.documentElement.classList.toggle('dark', m.paper === 'night' && m.mode !== 'light');
+  data = new Uint8Array(m.bytes || new ArrayBuffer(0)); shown = Math.min(data.length, STEP); hits = new Set();
+  document.getElementById('name').textContent = m.name || 'Hex';
+  document.getElementById('size').textContent = tr('bytes', data.length.toLocaleString(m.lang || 'en'));
+  document.getElementById('q').placeholder = T.find;
+  paint();
+});
+parent.postMessage({ type: 'ready' }, '*');
+</script>
+</body>
+</html>

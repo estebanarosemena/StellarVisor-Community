@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GPX tracks</title>
+<style>
+  :root { --bg: #fff; --ink: #141a2a; --mute: #5a6072; --line: rgba(38,48,78,.13); --card: rgba(38,48,78,.045); --track: #be3f2f; --fill: rgba(14,113,167,.16); --prof: #0e71a7; }
+  :root.dark { --bg: #121a2c; --ink: #e9eef7; --mute: #97a3ba; --line: rgba(170,200,245,.12); --card: rgba(158,190,240,.06); --track: #ff7a66; --fill: rgba(158,214,255,.16); --prof: #9ed6ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 26px 30px 32px; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, "Segoe UI", sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -.01em; }
+  .sub { color: var(--mute); margin: 0 0 20px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .stats div { padding: 12px 14px; border-radius: 12px; background: var(--card); }
+  .stats b { display: block; font-size: 20px; }
+  .stats span { color: var(--mute); font-size: 12.5px; }
+  .map, .prof { width: 100%; border-radius: 14px; background: var(--card); display: block; }
+  .map { height: 360px; margin-bottom: 12px; }
+  .prof { height: 140px; }
+  h2 { font-size: 13px; color: var(--mute); font-weight: 600; margin: 18px 0 8px; }
+  .empty { color: var(--mute); padding: 30px 0; }
+</style>
+</head>
+<body>
+<h1 id="title">GPX</h1><p class="sub" id="sub"></p>
+<div class="stats" id="stats"></div>
+<svg class="map" id="map" viewBox="0 0 1000 360" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+<h2 id="profT"></h2>
+<svg class="prof" id="prof" viewBox="0 0 1000 140" preserveAspectRatio="none" aria-hidden="true"></svg>
+<script>
+'use strict';
+/* StellarVisor community viewer: GPX tracks. Reads a .gpx (tracks and routes), draws the route's shape and its
+   elevation profile, and sums up distance, climb, time and pace. The protocol: tell the app you are ready; it sends
+   { type: 'open', name, bytes (ArrayBuffer), lang, paper, mode }. */
+const L = {
+  en: { dist: 'distance', up: 'climb', down: 'descent', time: 'moving time', pts: 'points', hi: 'highest point', prof: 'Elevation profile', none: 'No track points in this file.', bad: 'This is not a GPX file StellarVisor can read.' },
+  es: { dist: 'distancia', up: 'subida', down: 'bajada', time: 'tiempo', pts: 'puntos', hi: 'punto más alto', prof: 'Perfil de altura', none: 'Este archivo no tiene puntos de ruta.', bad: 'Este archivo no es un GPX que se pueda leer.' },
+  pt: { dist: 'distância', up: 'subida', down: 'descida', time: 'tempo', pts: 'pontos', hi: 'ponto mais alto', prof: 'Perfil de altitude', none: 'Este arquivo não tem pontos de trilha.', bad: 'Este arquivo não é um GPX legível.' },
+  it: { dist: 'distanza', up: 'salita', down: 'discesa', time: 'tempo', pts: 'punti', hi: 'punto più alto', prof: 'Profilo altimetrico', none: 'Questo file non ha punti di traccia.', bad: 'Questo file non è un GPX leggibile.' },
+  fr: { dist: 'distance', up: 'montée', down: 'descente', time: 'durée', pts: 'points', hi: 'point culminant', prof: "Profil d'altitude", none: "Ce fichier n'a pas de points de trace.", bad: "Ce fichier n'est pas un GPX lisible." },
+  zh: { dist: '距离', up: '爬升', down: '下降', time: '用时', pts: '轨迹点', hi: '最高点', prof: '海拔剖面', none: '此文件没有轨迹点。', bad: '这不是可读取的 GPX 文件。' },
+  ja: { dist: '距離', up: '上り', down: '下り', time: '時間', pts: 'ポイント', hi: '最高地点', prof: '標高プロファイル', none: 'このファイルにはトラック ポイントがありません。', bad: '読み取れる GPX ファイルではありません。' },
+  ru: { dist: 'расстояние', up: 'подъём', down: 'спуск', time: 'время', pts: 'точек', hi: 'высшая точка', prof: 'Профиль высот', none: 'В этом файле нет точек трека.', bad: 'Этот файл не похож на читаемый GPX.' },
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function hav(a, b) {
+  const R = 6371008.8, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function render(name, text, lang) {
+  const T = L[lang] || L.en, nf = (v, d = 0) => v.toLocaleString(lang || 'en', { maximumFractionDigits: d, minimumFractionDigits: d });
+  document.documentElement.lang = lang || 'en';
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  $('title').textContent = (doc.querySelector('trk > name, rte > name, metadata > name') || {}).textContent || name;
+  if (doc.querySelector('parsererror') || !doc.querySelector('gpx')) { $('stats').innerHTML = `<p class="empty">${T.bad}</p>`; return; }
+  const pts = [...doc.querySelectorAll('trkpt, rtept')].map(p => ({ lat: +p.getAttribute('lat'), lon: +p.getAttribute('lon'),
+    ele: p.querySelector('ele') ? +p.querySelector('ele').textContent : NaN, t: p.querySelector('time') ? Date.parse(p.querySelector('time').textContent) : NaN }))
+    .filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+  if (pts.length < 2) { $('stats').innerHTML = `<p class="empty">${T.none}</p>`; return; }
+  let dist = 0, up = 0, down = 0, moving = 0; const cum = [0];
+  for (let i = 1; i < pts.length; i++) {
+    const d = hav(pts[i - 1], pts[i]); dist += d; cum.push(dist);
+    const de = pts[i].ele - pts[i - 1].ele; if (Number.isFinite(de)) { if (de > 0) up += de; else down -= de; }
+    const dt = (pts[i].t - pts[i - 1].t) / 1000; if (Number.isFinite(dt) && dt > 0 && dt < 600 && d / dt > .3) moving += dt;
+  }
+  const eles = pts.map(p => p.ele).filter(Number.isFinite), hi = eles.length ? Math.max(...eles) : NaN;
+  const t0 = pts.find(p => Number.isFinite(p.t));
+  $('sub').textContent = [name, t0 ? new Date(t0.t).toLocaleString(lang || 'en', { dateStyle: 'long', timeStyle: 'short' }) : ''].filter(Boolean).join(' · ');
+  const hms = s => `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
+  $('stats').innerHTML = [[`${nf(dist / 1000, 2)} km`, T.dist], eles.length ? [`${nf(up)} m`, T.up] : null, eles.length ? [`${nf(down)} m`, T.down] : null,
+    moving ? [hms(moving), T.time] : null, Number.isFinite(hi) ? [`${nf(hi)} m`, T.hi] : null, [nf(pts.length), T.pts]].filter(Boolean)
+    .map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  /* the shape: an equirectangular projection around the route's middle latitude, fitted to the frame */
+  const midLat = pts.reduce((s, p) => s + p.lat, 0) / pts.length, kx = Math.cos(midLat * Math.PI / 180);
+  const xs = pts.map(p => p.lon * kx), ys = pts.map(p => -p.lat);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const W = 1000, H = 360, pad = 24, sc = Math.min((W - 2 * pad) / ((x1 - x0) || 1e-9), (H - 2 * pad) / ((y1 - y0) || 1e-9));
+  const ox = (W - (x1 - x0) * sc) / 2, oy = (H - (y1 - y0) * sc) / 2;
+  const P = pts.map((_, i) => `${(ox + (xs[i] - x0) * sc).toFixed(1)},${(oy + (ys[i] - y0) * sc).toFixed(1)}`);
+  const css = getComputedStyle(document.documentElement);
+  $('map').innerHTML = `<polyline points="${P.join(' ')}" fill="none" stroke="${css.getPropertyValue('--track')}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${P[0].split(',')[0]}" cy="${P[0].split(',')[1]}" r="6" fill="${css.getPropertyValue('--prof')}"/><circle cx="${P[P.length - 1].split(',')[0]}" cy="${P[P.length - 1].split(',')[1]}" r="6" fill="${css.getPropertyValue('--track')}"/>`;
+  /* the elevation profile against distance */
+  if (eles.length > 1) {
+    const e0 = Math.min(...eles), e1 = Math.max(...eles), PW = 1000, PH = 140;
+    const pp = pts.map((p, i) => Number.isFinite(p.ele) ? `${(cum[i] / dist * PW).toFixed(1)},${(PH - 10 - (p.ele - e0) / ((e1 - e0) || 1) * (PH - 24)).toFixed(1)}` : null).filter(Boolean);
+    $('profT').textContent = T.prof;
+    $('prof').innerHTML = `<polygon points="0,${PH} ${pp.join(' ')} ${PW},${PH}" fill="${css.getPropertyValue('--fill')}"/><polyline points="${pp.join(' ')}" fill="none" stroke="${css.getPropertyValue('--prof')}" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  } else { $('prof').style.display = 'none'; }
+}
+addEventListener('message', e => {
+  const m = e.data; if (e.source !== parent || !m || m.type !== 'open') return;
+  document.documentElement.classList.toggle('dark', m.paper === 'night' && m.mode !== 'light');
+  render(m.name || 'GPX', new TextDecoder().decode(m.bytes || new ArrayBuffer(0)), m.lang);
+});
+parent.postMessage({ type: 'ready' }, '*');
+</script>
+</body>
+</html>
